@@ -12,7 +12,8 @@
 
 import { stringify } from 'yaml'
 
-import { z } from '@/lib/zod'
+import { ipAddressSchema, z } from '@/lib/zod'
+import { cidrSchema } from '@/lib/zod/cidr'
 
 // docs: https://netplan.readthedocs.io/en/stable/netplan-yaml/#dhcp-overrides
 export const dhcpOverrideSchema = z.object({
@@ -38,8 +39,8 @@ export const netplanConfigurationSchema = z.object({
         routes: z
           .array(
             z.object({
-              to: z.union([z.string().cidr(), z.literal('default')]).default('default'),
-              via: z.string().ip(),
+              to: z.union([cidrSchema, z.literal('default')]).default('default'),
+              via: ipAddressSchema(),
               metric: z.number().optional(),
             }),
           )
@@ -49,10 +50,10 @@ export const netplanConfigurationSchema = z.object({
         addresses: z
           .array(
             z.union([
-              z.string().cidr(),
+              cidrSchema,
               z
                 .record(
-                  z.string().cidr(),
+                  cidrSchema,
                   z.object({
                     lifetime: z.number().or(z.literal('forever')).optional(),
                   }),
@@ -63,7 +64,7 @@ export const netplanConfigurationSchema = z.object({
           .optional(),
         nameservers: z
           .object({
-            addresses: z.array(z.string().ip()),
+            addresses: z.array(ipAddressSchema()),
             search: z.array(z.string()).default([]),
           })
           .optional(),

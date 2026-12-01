@@ -35,6 +35,7 @@ import { CredentialType } from '@/stores'
 import { DefaultCredentials } from '@/stores/slices/connection-info-slice'
 
 import { PrivateKeyInputContent } from './private-key-input'
+import { FinalDefaultCredentials } from './schemas'
 
 export function FormPasswordKeyInput({
   id,
@@ -45,7 +46,7 @@ export function FormPasswordKeyInput({
   control,
   ...props
 }: {
-  control: Control<DefaultCredentials>
+  control: Control<DefaultCredentials, unknown, FinalDefaultCredentials>
   onTypeChange?: (type: CredentialType) => void
   onPasswordChange?: (password: string) => void
   onPrivateKeyChange?: (key: string) => void
@@ -140,11 +141,11 @@ function FormPrivateKeyInputDialog({
   onPrivateKeyChange?: (key: string) => void
 } & ComponentProps<typeof Button>) {
   const [open, setOpen] = useState(false)
-  const form = useFormContext<DefaultCredentials>()
+  const form = useFormContext<DefaultCredentials, unknown, FinalDefaultCredentials>()
   const hasKeyValue = useFieldsHasAnyValue({
     watch: form.watch,
     fields: ['privateKey'],
-    defaultHasAnyValue: !!form.getValues().privateKey,
+    defaultHasAnyValue: !!form.getValues('privateKey'),
   })
 
   return (
@@ -183,9 +184,9 @@ function FormPrivateKeyInputDialogContent({
   onPasswordChange?: (password: string) => void
   onPrivateKeyChange?: (key: string) => void
 }) {
-  const form = useFormContext<DefaultCredentials>()
-  const [privateKey, setPrivateKey] = useState(form.getValues().privateKey || '')
-  const [password, setPassword] = useState(form.getValues().password || '')
+  const form = useFormContext<DefaultCredentials, unknown, FinalDefaultCredentials>()
+  const [privateKey, setPrivateKey] = useState(form.getValues('privateKey') || '')
+  const [password, setPassword] = useState(form.getValues('password') || '')
   return (
     <>
       <DialogHeader>

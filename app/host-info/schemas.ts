@@ -10,7 +10,8 @@
  * See the Mulan PSL v2 for more details.
  */
 
-import { z } from '@/lib/zod'
+import { ipAddressSchema, z } from '@/lib/zod'
+import { cidrSchema } from '@/lib/zod/cidr'
 
 export const accountConfigSchema = z.object({
   username: z
@@ -29,7 +30,7 @@ export const networkIPv4ConfigSchema = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('static'),
-    gateway: z.string().ip('网关地址格式错误'),
+    gateway: ipAddressSchema('网关地址格式错误'),
   }),
 ])
 
@@ -39,7 +40,10 @@ export const networkDnsConfigSchema = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('static'),
-    list: z.array(z.string().ip('DNS 地址格式错误')).min(1, '至少需要 1 个 DNS 地址').max(3, '最多支持 3 个 DNS 地址'),
+    list: z
+      .array(ipAddressSchema('DNS 地址格式错误'))
+      .min(1, '至少需要 1 个 DNS 地址')
+      .max(3, '最多支持 3 个 DNS 地址'),
   }),
 ])
 
@@ -52,13 +56,13 @@ export type NetworkConfigType = z.infer<typeof networkConfigSchema>
 
 export const hostConfigSchema = z.object({
   id: z.string(),
-  bmcIp: z.string().ip('BMC IP 地址格式错误'),
+  bmcIp: ipAddressSchema('BMC IP 地址格式错误'),
   hostname: z
     .string()
     .nonempty('主机名不能为空')
     .max(63, '主机名不能超过 63 个字符')
     .regex(/^[a-zA-Z0-9-]+$/, '主机名只能包含字母、数字和连字符'),
-  ip: z.string().cidr(),
+  ip: cidrSchema,
   disk: z.string(),
 })
 

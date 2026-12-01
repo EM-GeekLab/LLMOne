@@ -61,7 +61,8 @@ export function SshFormDialogTrigger({ ...props }: ComponentProps<typeof Button>
   )
 }
 
-type SshConnectionInfoForm = z.infer<typeof sshConnectionInfoSchema>
+type SshConnectionInfoForm = z.input<typeof sshConnectionInfoSchema>
+type SshConnectionInfoOutput = z.output<typeof sshConnectionInfoSchema>
 
 function SshFormDialogContent({ id, onClose }: { id?: string; onClose?: () => void }) {
   const list = useGlobalStore((s) => s.sshHosts)
@@ -99,10 +100,12 @@ function BmcForm({
   onSubmit: (data: SshConnectionInfo) => void
 }) {
   const useDefaultCredentials = useGlobalStore((s) => s.defaultCredentials.enabled)
+  const schema: z.ZodType<SshConnectionInfoOutput, SshConnectionInfoForm> = useDefaultCredentials
+    ? sshConnectionInfoSchema
+    : sshFinalConnectionInfoSchema
 
-  const form = useForm<SshConnectionInfoForm>({
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    resolver: zodResolver(useDefaultCredentials ? sshConnectionInfoSchema : (sshFinalConnectionInfoSchema as any)),
+  const form = useForm<SshConnectionInfoForm, unknown, SshConnectionInfoOutput>({
+    resolver: zodResolver(schema),
     defaultValues: {
       credentialType: 'password',
       ...defaultValues,
@@ -185,7 +188,7 @@ function CredentialFormPart({
   onClear,
   defaultOpen,
 }: {
-  control: Control<SshConnectionInfoForm>
+  control: Control<SshConnectionInfoForm, unknown, SshConnectionInfoOutput>
   watch: UseFormWatch<SshConnectionInfoForm>
   onClear?: () => void
   defaultOpen?: boolean

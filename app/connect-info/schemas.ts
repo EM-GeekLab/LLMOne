@@ -10,52 +10,49 @@
  * See the Mulan PSL v2 for more details.
  */
 
-import { z } from '@/lib/zod'
-import { makeErrorMap } from '@/lib/zod/utils'
+import { ipAddressSchema, z } from '@/lib/zod'
 
-export const enabledDefaultCredentialsSchema = z
-  .object({
-    enabled: z.literal(true),
-    username: z.string({ message: '默认凭据用户名不能为空' }).nonempty('默认凭据用户名不能为空'),
-  })
-  .and(
-    z.discriminatedUnion(
-      'type',
-      [
-        z.object({
-          type: z.literal('password'),
-          password: z.string({ message: '默认凭据密码不能为空' }).nonempty('默认凭据密码不能为空'),
-        }),
-        z.object({
-          type: z.literal('key'),
-          privateKey: z.string({ message: '默认凭据密钥不能为空' }).nonempty('默认凭据密钥不能为空'),
-          password: z.string().optional(),
-        }),
-        z.object({
-          type: z.literal('no-password'),
-        }),
-      ],
-      { message: '请选择凭据类型' },
-    ),
-  )
+const connectionIpSchema = z.string({ error: 'IP 地址不能为空' }).nonempty('IP 地址不能为空').pipe(ipAddressSchema())
 
-export const defaultCredentialsSchema = z.union([
-  enabledDefaultCredentialsSchema,
+const enabledDefaultCredentialsSchema = z.object({
+  enabled: z.literal(true),
+  username: z.string({ error: '默认凭据用户名不能为空' }).nonempty('默认凭据用户名不能为空'),
+})
+
+export const defaultCredentialsSchema = z.discriminatedUnion('enabled', [
+  z.discriminatedUnion(
+    'type',
+    [
+      enabledDefaultCredentialsSchema.extend({
+        type: z.literal('password'),
+        password: z.string({ error: '默认凭据密码不能为空' }).nonempty('默认凭据密码不能为空'),
+      }),
+      enabledDefaultCredentialsSchema.extend({
+        type: z.literal('key'),
+        privateKey: z.string({ error: '默认凭据密钥不能为空' }).nonempty('默认凭据密钥不能为空'),
+        password: z.string().optional(),
+      }),
+      enabledDefaultCredentialsSchema.extend({
+        type: z.literal('no-password'),
+      }),
+    ],
+    { error: '请选择凭据类型' },
+  ),
   z.object({ enabled: z.literal(false) }),
 ])
 
 export type FinalDefaultCredentials = z.infer<typeof defaultCredentialsSchema>
 
 export const bmcConnectionInfoSchema = z.object({
-  ip: z.string({ message: 'IP 地址不能为空' }).nonempty('IP 地址不能为空').ip(),
+  ip: connectionIpSchema,
   username: z.string().optional(),
   password: z.string().optional(),
 })
 
 export const bmcFinalConnectionInfoSchema = z.object({
-  ip: z.string({ message: 'IP 地址不能为空' }).nonempty('IP 地址不能为空').ip(),
-  username: z.string({ message: '用户名不能为空' }).nonempty('用户名不能为空'),
-  password: z.string({ message: '密码不能为空' }).nonempty('密码不能为空'),
+  ip: connectionIpSchema,
+  username: z.string({ error: '用户名不能为空' }).nonempty('用户名不能为空'),
+  password: z.string({ error: '密码不能为空' }).nonempty('密码不能为空'),
 })
 
 export type BmcFinalConnectionInfo = z.infer<typeof bmcFinalConnectionInfoSchema>
@@ -63,7 +60,7 @@ export type BmcFinalConnectionInfo = z.infer<typeof bmcFinalConnectionInfoSchema
 export const bmcHostsListSchema = z.array(bmcFinalConnectionInfoSchema).min(1, '至少需要 1 个 BMC 主机')
 
 export const sshConnectionInfoSchema = z.object({
-  ip: z.string({ message: 'IP 地址不能为空' }).nonempty('IP 地址不能为空').ip(),
+  ip: connectionIpSchema,
   username: z.string().optional(),
   credentialType: z.enum(['password', 'key', 'no-password']).optional(),
   password: z.string().optional(),
@@ -73,9 +70,9 @@ export const sshConnectionInfoSchema = z.object({
 
 export const sshFinalConnectionInfoSchema = z
   .object({
-    ip: z.string({ message: 'IP 地址不能为空' }).nonempty('IP 地址不能为空').ip(),
+    ip: connectionIpSchema,
     port: z.number().min(0, '端口号范围必须为 0-65535').max(65535, '端口号范围必须为 0-65535').default(22),
-    username: z.string({ message: '用户名不能为空' }).nonempty('用户名不能为空'),
+    username: z.string({ error: '用户名不能为空' }).nonempty('用户名不能为空'),
   })
   .and(
     z.discriminatedUnion(
@@ -83,11 +80,11 @@ export const sshFinalConnectionInfoSchema = z
       [
         z.object({
           credentialType: z.literal('password'),
-          password: z.string({ message: '密码不能为空' }).nonempty('密码不能为空'),
+          password: z.string({ error: '密码不能为空' }).nonempty('密码不能为空'),
         }),
         z.object({
           credentialType: z.literal('key'),
-          privateKey: z.string({ message: '密钥不能为空' }).nonempty('密钥不能为空'),
+          privateKey: z.string({ error: '密钥不能为空' }).nonempty('密钥不能为空'),
           password: z.string().optional(),
         }),
         z.object({
@@ -95,9 +92,7 @@ export const sshFinalConnectionInfoSchema = z
         }),
       ],
       {
-        errorMap: makeErrorMap({
-          invalid_union_discriminator: '请选择凭据类型', // eslint-disable-line camelcase
-        }),
+        error: (issue) => (issue.code === 'invalid_union' ? '请选择凭据类型' : undefined),
       },
     ),
   )

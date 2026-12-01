@@ -23,7 +23,7 @@ export const settingsRouter = createRouter({
     .input(
       z.object({
         key: settingsSchema.keyof(),
-        value: z.any(),
+        value: z.any().optional(),
       }),
     )
     .mutation(async ({ input }) => {

@@ -14,10 +14,10 @@ import { join } from 'node:path'
 
 import { TRPCError } from '@trpc/server'
 import { omit } from 'radash'
-import { z } from 'zod'
 
 import { BmcClients } from '@/lib/bmc-clients'
 import { MxdManager, systemInstallSteps } from '@/lib/metalx'
+import { z } from '@/lib/zod'
 import { bmcHostsListSchema } from '@/app/connect-info/schemas'
 import { installConfigSchema } from '@/app/install-env/schemas'
 import { baseProcedure, createRouter } from '@/trpc/init'

@@ -12,9 +12,10 @@
 
 import { Ref, useImperativeHandle } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Resolver, useForm } from 'react-hook-form'
+import { useForm } from 'react-hook-form'
 
 import { cn } from '@/lib/utils'
+import { z } from '@/lib/zod'
 import { AppCardSection } from '@/components/app/app-card'
 import { CheckboxItem } from '@/components/base/checkbox-item'
 import { PasswordInput } from '@/components/base/password-input'
@@ -26,6 +27,8 @@ import { DefaultCredentials } from '@/stores/slices/connection-info-slice'
 import { FormPasswordKeyInput } from './password-key-input'
 import { defaultCredentialsSchema } from './schemas'
 
+const formSchema = z.preprocess((values: DefaultCredentials) => values, defaultCredentialsSchema)
+
 export function DefaultCredentialsConfig({ ref }: { ref?: Ref<{ validate: () => Promise<boolean> }> }) {
   const defaultCredentials = useGlobalStoreNoUpdate((s) => s.defaultCredentials)
   const connectMode = useGlobalStore((s) => s.connectMode)
@@ -35,8 +38,8 @@ export function DefaultCredentialsConfig({ ref }: { ref?: Ref<{ validate: () => 
   const setPassword = useGlobalStore((s) => s.setDefaultPassword)
   const setType = useGlobalStore((s) => s.setDefaultCredentialsType)
 
-  const form = useForm<DefaultCredentials>({
-    resolver: zodResolver(defaultCredentialsSchema) as Resolver<DefaultCredentials>,
+  const form = useForm({
+    resolver: zodResolver(formSchema),
     defaultValues: defaultCredentials,
     mode: 'all',
   })

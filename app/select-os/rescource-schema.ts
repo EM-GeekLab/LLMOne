@@ -18,7 +18,7 @@ export const architecturesEnum = z.enum(architectures)
 export const resourceManifestSchema = z.object({
   metaVersion: z.literal('v1-alpha1'),
   systemDir: z.string(),
-  bootstrap: z.record(architecturesEnum, z.string()),
+  bootstrap: z.partialRecord(architecturesEnum, z.string()),
   modelDir: z.string(),
   containerDir: z.string(),
   packageDir: z.string().optional(),

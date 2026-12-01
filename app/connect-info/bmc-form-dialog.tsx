@@ -14,7 +14,7 @@
 
 import { ComponentProps, ReactNode, useMemo, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Resolver, useForm } from 'react-hook-form'
+import { useForm } from 'react-hook-form'
 
 import { findById } from '@/lib/id'
 import { z } from '@/lib/zod'
@@ -96,11 +96,12 @@ function BmcForm({
   onSubmit: (data: BmcConnectionInfo) => void
 }) {
   const useDefaultCredentials = useGlobalStore((s) => s.defaultCredentials.enabled)
+  const schema: z.ZodType<BmcConnectionInfoForm, BmcConnectionInfoForm> = useDefaultCredentials
+    ? bmcConnectionInfoSchema
+    : bmcFinalConnectionInfoSchema
 
   const form = useForm<BmcConnectionInfoForm>({
-    resolver: zodResolver(
-      useDefaultCredentials ? bmcConnectionInfoSchema : bmcFinalConnectionInfoSchema,
-    ) as Resolver<BmcConnectionInfoForm>,
+    resolver: zodResolver(schema),
     defaultValues,
   })
 
